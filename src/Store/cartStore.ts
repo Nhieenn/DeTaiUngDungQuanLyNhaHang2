@@ -45,6 +45,12 @@ export const useCartStore = create<CartState>((set, get) => ({
     items: state.items.filter((i) => !(i.id === itemId && i.notes === notes))
   })),
   
+  updateQuantity: (itemId, quantity, notes) => set((state) => ({
+    items: state.items.map((i) => 
+      (i.id === itemId && i.notes === notes) ? { ...i, quantity: Math.max(1, quantity) } : i
+    )
+  })),
+  
   clearCart: () => set({ items: [] }),
   
   getSubtotal: () => {

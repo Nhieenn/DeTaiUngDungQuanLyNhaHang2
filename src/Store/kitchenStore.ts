@@ -1,11 +1,13 @@
 import { create } from 'zustand'
-import { IOrder, PrepStatus } from '../Models/IOrder'
+import { IOrder, IOrderDetail, PrepStatus } from '../Models/IOrder'
 
 interface KitchenState {
   activeOrders: IOrder[];
   addOrder: (order: IOrder) => void;
+  addItemsToOrder: (tableId: string, newItems: IOrderDetail[]) => void;
   updateItemStatus: (orderId: string, detailId: string, status: PrepStatus) => void;
   updateOrderStatus: (orderId: string, status: 'Open' | 'Completed' | 'Cancelled') => void;
+  serveAllItems: (orderId: string) => void;
   addItemNote: (orderId: string, detailId: string, note: string) => void;
 }
 
@@ -63,6 +65,21 @@ export const useKitchenStore = create<KitchenState>((set) => ({
   addOrder: (order) => set((state) => ({ 
     activeOrders: [...state.activeOrders, order] 
   })),
+  addItemsToOrder: (tableId, newItems) => set((state) => {
+    const existingOrderIndex = state.activeOrders.findIndex(o => o.tableId === tableId && o.status === 'Open');
+    
+    if (existingOrderIndex !== -1) {
+      const updatedOrders = [...state.activeOrders];
+      const order = updatedOrders[existingOrderIndex];
+      updatedOrders[existingOrderIndex] = {
+        ...order,
+        items: [...order.items, ...newItems],
+        totalAmount: order.totalAmount + newItems.reduce((acc, curr) => acc + (curr.priceAtOrder * curr.quantity), 0)
+      };
+      return { activeOrders: updatedOrders };
+    }
+    return state;
+  }),
 
   updateItemStatus: (orderId, detailId, status) => set((state) => ({
     activeOrders: state.activeOrders.map(order => 
@@ -89,12 +106,19 @@ export const useKitchenStore = create<KitchenState>((set) => ({
           activeOrders: state.activeOrders.filter(o => o.orderId !== orderId)
         }));
       }, 5000);
-    } else {
-      set((state) => ({
-        activeOrders: state.activeOrders.map(o => o.orderId === orderId ? { ...o, status } : o)
-      }));
     }
   },
+
+  serveAllItems: (orderId) => set((state) => ({
+    activeOrders: state.activeOrders.map(order => 
+      order.orderId === orderId 
+        ? { 
+            ...order, 
+            items: order.items.map(item => ({ ...item, prepStatus: 'Served' })) 
+          }
+        : order
+    )
+  })),
 
   addItemNote: (orderId, detailId, note) => set((state) => ({
     activeOrders: state.activeOrders.map(order => 
