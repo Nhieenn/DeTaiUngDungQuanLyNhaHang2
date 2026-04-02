@@ -1,23 +1,12 @@
-# TỔNG QUAN DỰ ÁN
-Bạn là một AI Senior Frontend Developer đang làm việc trong môi trường Antigravity IDE.
-Nhiệm vụ của bạn là xây dựng ứng dụng Tablet POS (Điểm bán hàng) cho nhà hàng.
-Mục tiêu nền tảng: Chạy mượt mà trên Tablet Android và POS Windows (ưu tiên tỷ lệ màn hình ngang - landscape).
+# Project Memory & Continuity Rules
 
-# RÀNG BUỘC CÔNG NGHỆ (TECH STACK)
-- Framework: React (khởi tạo bằng Vite).
-- Ngôn ngữ: TypeScript (Strict Mode = true).
-- Style: Tailwind CSS.
-- State Management: Zustand.
-- Build đa nền tảng: Capacitor / Tauri.
+1. **Progress Tracking**:
+   - Sau mỗi khi hoàn thành một tính năng hoặc trước khi kết thúc phiên làm việc, BẮT BUỘC phải cập nhật tiến độ vào file `PROGRESS.md`.
+   - Mọi phiên làm việc mới phải bắt đầu bằng việc đọc `PROGRESS.md` để nắm bắt bối cảnh.
 
-# RÀNG BUỘC THIẾT KẾ UI (FRIENDLY NEUBRUTALISM)
-- Background mặc định: Off-white.
-- Màu chủ đạo (Primary): #4FD1C5 (Teal).
-- Bo góc (Border Radius): Luôn sử dụng `rounded-2xl` hoặc tương đương 24px cho thẻ (Card) và Nút (Button).
-- Bóng đổ (Drop Shadow): Rõ nét, không làm mờ nhiều (Neubrutalism style).
-- Tuyệt đối không tự ý thêm các thư viện UI component khác nếu không có sự cho phép.
+2. **Git Discipline**:
+   - Tuân thủ nghiêm ngặt quy trình trong `.agent/workflows/git_version_control.md`.
+   - Không merge vào `main` khi chưa có sự xác nhận trực tiếp từ người dùng.
 
-# QUY TẮC HOẠT ĐỘNG CỦA AGENT
-1. Phân tích file thiết kế/ERD/Flowchart trước khi viết code.
-2. Không bao giờ viết code HTML/CSS thuần, bắt buộc dùng Tailwind classes.
-3. Nếu phát hiện thiếu thư viện, tự động tạo Implementation Plan và chờ người dùng duyệt trước khi chạy `npm install`.
+3. **Status Sync**:
+   - Đảm bảo trạng thái món ăn (KitchenStore) luôn là "nguồn sự thật duy nhất" giữa các màn hình.
