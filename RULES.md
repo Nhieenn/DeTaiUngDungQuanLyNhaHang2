@@ -33,3 +33,16 @@
 
 3. **Atomic Commits (Commit nguyên tử):**
    - Mỗi commit chỉ giải quyết một vấn đề duy nhất. Nếu làm 2 tính năng, phải chia thành 2 commit khác nhau.
+
+# Chính sách Sát nhập (Merging Policy)
+
+1. **Kỷ luật Sát nhập (Merge Discipline):**
+   - Tuyệt đối không tự động `merge` nhánh tính năng vào `main`.
+   - Việc `merge` chỉ được thực hiện sau khi **NGƯỜI DÙNG XÁC NHẬN** trực tiếp các yếu tố:
+     - Chức năng hoạt động đúng 100% kịch bản nghiệp vụ.
+     - Đã kiểm tra (Verify) qua Agent trình duyệt, không có lỗi Runtime (màn hình trắng).
+     - Code đạt tiêu chuẩn Bistro Block và không có lỗi Lint nghiêm trọng.
+   - Nhánh `main` phải luôn ở trạng thái "Sẵn sàng bàn giao" (Production-Ready).
+
+2. **Làm việc liên tục (Continuous Feature Dev):**
+   - Khi một tính năng đang chờ xác nhận, Agent tiếp tục làm việc trên các nhánh `feature/` hoặc `fix/` mới để không làm gián đoạn tiến độ.
