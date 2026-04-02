@@ -14,7 +14,7 @@ interface KitchenOrderCardProps {
 }
 
 const KitchenOrderCard: React.FC<KitchenOrderCardProps> = ({ order }) => {
-  const { updateItemStatus, updateOrderStatus } = useKitchenStore();
+  const { updateItemStatus, updateOrderStatus, serveAllItems } = useKitchenStore();
   const [elapsed, setElapsed] = useState<string>('00:00m');
   const [isPriority, setIsPriority] = useState<boolean>(false);
 
@@ -36,28 +36,38 @@ const KitchenOrderCard: React.FC<KitchenOrderCardProps> = ({ order }) => {
   const isTakeaway = order.tableId.includes('Takeaway') || order.tableId.startsWith('1'); // Mock logic
 
   const handleToggleItem = (item: IOrderDetail) => {
-    const nextStatus = item.prepStatus === 'Ready' ? 'Preparing' : 'Ready';
+    // Cycle statuses: Preparing -> Ready -> Served -> Preparing
+    const statusCycle: Record<string, any> = { 'Preparing': 'Ready', 'Ready': 'Served', 'Served': 'Preparing' };
+    const nextStatus = statusCycle[item.prepStatus] || 'Preparing';
     updateItemStatus(order.orderId, item.detailId, nextStatus);
   };
 
-  const handleReady = () => {
+  const handleReadyAll = () => {
+    order.items.forEach(item => updateItemStatus(order.orderId, item.detailId, 'Ready'));
+  };
+
+  const handleServeAll = () => {
+    serveAllItems(order.orderId);
     updateOrderStatus(order.orderId, 'Completed');
   };
+
+  const allServed = order.items.every(i => i.prepStatus === 'Served');
+  const anyReady = order.items.some(i => i.prepStatus === 'Ready');
 
   return (
     <div className={cn(
       "flex flex-col bg-white rounded-[32px] overflow-hidden shadow-sm border-2 transition-all hover:shadow-md relative",
       isPriority ? "border-tertiary-coral/20" : "border-primary-mint/20",
-      order.status === 'Completed' && "opacity-80"
+      (order.status === 'Completed' || allServed) && "border-primary-mint"
     )}>
       {/* "Ready" Overlay */}
-      {order.status === 'Completed' && (
-        <div className="absolute inset-0 bg-primary-dark/80 backdrop-blur-sm z-10 flex flex-col items-center justify-center text-white animate-in fade-in zoom-in duration-300">
-           <div className="w-20 h-20 bg-white rounded-full flex items-center justify-center text-primary-dark mb-4 shadow-xl">
+      {allServed && order.status === 'Completed' && (
+        <div className="absolute inset-0 bg-primary-mint/95 backdrop-blur-sm z-20 flex flex-col items-center justify-center text-primary-dark animate-in fade-in zoom-in duration-300">
+           <div className="w-20 h-20 bg-white rounded-full flex items-center justify-center text-primary-mint mb-4 shadow-xl">
               <CheckSquare size={48} strokeWidth={3} />
            </div>
-           <h3 className="text-3xl font-extrabold font-display">READY</h3>
-           <p className="text-[12px] mt-2 font-bold opacity-80 uppercase tracking-widest">Order sent to server</p>
+           <h3 className="text-3xl font-extrabold font-display">SERVED</h3>
+           <p className="text-[12px] mt-2 font-bold opacity-80 uppercase tracking-widest text-primary-dark">Enjoy your meal!</p>
         </div>
       )}
 
@@ -96,37 +106,48 @@ const KitchenOrderCard: React.FC<KitchenOrderCardProps> = ({ order }) => {
       <div className="flex-1 p-6 py-4 space-y-5">
         {order.items.map((item) => {
           const isReady = item.prepStatus === 'Ready';
+          const isServed = item.prepStatus === 'Served';
           const isUrgent = item.note?.includes('URGENT');
           
           return (
             <div key={item.detailId} className="flex gap-4 group cursor-pointer" onClick={() => handleToggleItem(item)}>
               <div className={cn(
                 "mt-0.5 transition-colors",
-                isReady ? "text-primary-dark" : "text-text-muted opacity-30 group-hover:opacity-100"
+                isServed ? "text-primary-dark" : isReady ? "text-primary-mint" : "text-text-muted opacity-30 group-hover:opacity-100"
               )}>
-                {isReady ? <CheckSquare size={24} /> : <Square size={24} />}
+                {isServed || isReady ? <CheckSquare size={24} /> : <Square size={24} />}
               </div>
               
               <div className="flex-1">
                 <div className="flex justify-between items-start">
                   <h4 className={cn(
                     "text-[16px] font-extrabold leading-tight transition-all",
-                    isReady ? "text-text-muted line-through opacity-50" : "text-text-main"
+                    (isReady || isServed) ? "text-text-muted line-through opacity-50" : "text-text-main"
                   )}>
                     {item.product.name}
                   </h4>
                   <span className={cn(
                     "text-[14px] font-extrabold ml-4",
-                    isReady ? "text-text-muted" : "text-text-main"
+                    (isReady || isServed) ? "text-text-muted" : "text-text-main"
                   )}>x{item.quantity}</span>
                 </div>
-                {item.note && (
-                  <p className={cn(
-                    "text-[12px] mt-1 italic font-medium",
-                    isUrgent ? "text-tertiary-coral font-extrabold uppercase not-italic tracking-wide" : "text-text-muted opacity-70"
-                  )}>
-                    {item.note}
-                  </p>
+                {(item.note || isReady || isServed) && (
+                  <div className="flex flex-wrap gap-2 mt-1">
+                    {isReady && !isServed && (
+                      <span className="text-[10px] bg-primary-mint/20 text-primary-dark px-2 py-0.5 rounded-md font-extrabold uppercase tracking-tighter">Ready to Serve</span>
+                    )}
+                    {isServed && (
+                      <span className="text-[10px] bg-primary-dark/10 text-primary-dark px-2 py-0.5 rounded-md font-extrabold uppercase tracking-tighter italic">Served</span>
+                    )}
+                    {item.note && (
+                      <p className={cn(
+                        "text-[12px] italic font-medium pt-0.5",
+                        isUrgent ? "text-tertiary-coral font-extrabold uppercase not-italic tracking-wide" : "text-text-muted opacity-70"
+                      )}>
+                        {item.note}
+                      </p>
+                    )}
+                  </div>
                 )}
               </div>
             </div>
@@ -136,14 +157,17 @@ const KitchenOrderCard: React.FC<KitchenOrderCardProps> = ({ order }) => {
 
       {/* Footer Buttons */}
       <div className="p-6 pt-2 flex gap-4">
-        <button className="flex-1 bg-neutral-sidebar/50 text-text-muted py-4 rounded-2xl font-extrabold text-[15px] hover:bg-neutral-sidebar transition-all">
-          Prepare
+        <button 
+          onClick={handleReadyAll}
+          className="flex-1 bg-neutral-sidebar/50 text-text-muted py-4 rounded-2xl font-extrabold text-[12px] hover:bg-neutral-sidebar transition-all uppercase tracking-tight"
+        >
+          Chef: Ready All
         </button>
         <button 
-          onClick={handleReady}
-          className="flex-1 bg-primary-dark text-white py-4 rounded-2xl font-extrabold text-[15px] shadow-neubrutalism hover:bg-primary-mint hover:text-text-main transition-all"
+          onClick={handleServeAll}
+          className="flex-1 bg-primary-dark text-white py-4 rounded-2xl font-extrabold text-[12px] shadow-neubrutalism hover:bg-primary-mint hover:text-text-main transition-all uppercase tracking-tight active:scale-95"
         >
-          Ready
+          Serve to Table
         </button>
       </div>
     </div>

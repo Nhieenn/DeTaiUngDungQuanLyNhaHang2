@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Search, Bell, User, Settings, CreditCard, Banknote, Wallet, CheckCircle2, Printer, Mail, Columns } from 'lucide-react';
-import { useCartStore } from '../Store/cartStore';
+import { useKitchenStore } from '../Store/kitchenStore';
+import { useTableStore } from '../Store/tableStore';
 import { useFeedbackStore } from '../Store/feedbackStore';
 import { cn } from '@/utils';
 
@@ -10,22 +11,37 @@ interface CheckoutViewProps {
 }
 
 const CheckoutView: React.FC<CheckoutViewProps> = ({ tableId = '12', onComplete }) => {
-  const { items, getSubtotal, getServiceCharge, getTotal, clearCart } = useCartStore();
+  const { activeOrders, updateOrderStatus } = useKitchenStore();
+  const { updateTableStatus, resetTable } = useTableStore();
   const { setShowModal } = useFeedbackStore();
+  
+  // Find the active order for this table
+  const order = activeOrders.find(o => o.tableId === tableId && o.status === 'Open');
+  const items = order ? order.items : [];
+  
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'card' | 'wallet'>('card');
   const [isProcessing, setIsProcessing] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
 
+  const getSubtotal = () => items.reduce((sum, item) => sum + (item.priceAtOrder * item.quantity), 0);
+  const getServiceCharge = () => getSubtotal() * 0.1;
+  const getTotal = () => getSubtotal() + getServiceCharge();
+
   const handleCompletePayment = () => {
+    if (!order) return;
+    
     setIsProcessing(true);
     // Simulate payment processing
     setTimeout(() => {
       setIsProcessing(false);
       setIsSuccess(true);
       
+      // Update order status in Kitchen and reset Table in TableMap
+      updateOrderStatus(order.orderId, 'Completed');
+      resetTable(tableId);
+
       // Wait another 3.5 seconds then show feedback
       setTimeout(() => {
-        clearCart();
         setShowModal(true);
         onComplete?.();
       }, 3500);
@@ -97,12 +113,12 @@ const CheckoutView: React.FC<CheckoutViewProps> = ({ tableId = '12', onComplete 
                <div className="text-center py-4 text-text-muted italic opacity-60">No items in order</div>
             ) : (
               items.map((item, idx) => (
-                <div key={`${item.id}-${idx}`} className="flex justify-between items-center group">
+                <div key={`${item.detailId}-${idx}`} className="flex justify-between items-center group">
                   <div className="flex items-center gap-4">
                     <span className="w-10 h-10 bg-neutral-sidebar flex items-center justify-center rounded-xl text-[14px] font-extrabold text-text-main group-hover:bg-primary-mint group-hover:text-text-main transition-colors">{item.quantity}x</span>
-                    <span className="text-[18px] font-extrabold text-text-main leading-tight">{item.name}</span>
+                    <span className="text-[18px] font-extrabold text-text-main leading-tight">{item.product.name}</span>
                   </div>
-                  <span className="text-[18px] font-extrabold text-text-main">${(item.price * item.quantity).toFixed(2)}</span>
+                  <span className="text-[18px] font-extrabold text-text-main">${(item.priceAtOrder * item.quantity).toFixed(2)}</span>
                 </div>
               ))
             )}

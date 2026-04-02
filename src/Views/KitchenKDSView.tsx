@@ -81,7 +81,7 @@ const KitchenKDSView: React.FC = () => {
       </div>
 
       {/* Orders Grid */}
-      <div className="flex-1 overflow-y-auto pr-4 -mr-4 pb-10">
+      <div className="flex-1 pb-10">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-8">
           {filteredOrders.length === 0 ? (
             <div className="col-span-full h-80 flex flex-col items-center justify-center text-text-muted opacity-40 italic">
