@@ -1,0 +1,16 @@
+project:
+  name: "AntiGravity_Tablet_POS"
+  version: "1.0.0"
+  type: "frontend_application"
+
+agent_permissions:
+  auto_install_dependencies: false # Yêu cầu xác nhận trước khi cài package
+  auto_format_code: true
+  allow_browser_preview: true
+  
+paths:
+  views: "src/Views"
+  components: "src/Components"
+  models: "src/Models"
+  services: "src/Services"
+  store: "src/Store" # Dành cho Zustand
